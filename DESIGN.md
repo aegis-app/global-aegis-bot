@@ -85,6 +85,21 @@ One subscription per channel with three fields of state does not
 justify a database; the JSON store keeps operations identical in
 style to A.E.G.I.S's subscription file and needs no Node flags.
 
+### 8. Command registration runs on startup (2026-11-29)
+Global commands are registered from the ClientReady handler on
+every startup (`registerCommands` in `src/deploy.ts`), not only
+via the standalone `npm run deploy` script. Incident that forced
+this: v1.0.0's first production start on 2026-11-29 came up with
+ZERO registered commands, because registration existed only in
+the separate script and nobody had run it — the bot was online
+and delivering alerts, but no slash command existed anywhere.
+The commands were registered manually once to unblock users, and
+registration then moved into startup so any fresh deploy
+self-heals. A registration failure is logged as an error only;
+it never crashes or disconnects the bot, so alert delivery keeps
+flowing. `npm run deploy` remains available for registering
+without starting the bot.
+
 ## Region boxes
 
 Classification is a pure function of lat/lon; the first matching
