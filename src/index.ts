@@ -73,6 +73,10 @@ async function main(): Promise<void> {
     baseUrl: config.a2sBaseUrl,
     token: config.a2sToken,
     onEvent: handleEvent,
+    // 📥 The first connection's pre-ready replay is baselined
+    // exactly like the REST seed, so events the seed's 200-event
+    // window missed still never alert on startup (B-2).
+    onReplay: recordBaseline,
     onConnectionChange: (connected) => logInfo("a2s", connected ? "connected" : "disconnected"),
   });
 

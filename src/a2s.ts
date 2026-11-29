@@ -82,12 +82,57 @@ export class DedupeTracker {
 }
 
 // ------------------------------------------
+// 🕐 updatedAt ordering (pure, tested)
+// ------------------------------------------
+// 📌 REST recovery must process events oldest-update first so
+// the guard sees revisions in order and alerts post in the
+// order the hub recorded them (Aegis Bot common spec, B-3).
+export function sortByUpdatedAt(events: unknown[]): unknown[] {
+  const stamp = (e: unknown): string =>
+    typeof e === "object" && e !== null && typeof (e as { updatedAt?: unknown }).updatedAt === "string"
+      ? ((e as { updatedAt: string }).updatedAt as string)
+      : "";
+  return [...events].sort((a, b) => {
+    const ta = stamp(a);
+    const tb = stamp(b);
+    return ta < tb ? -1 : ta > tb ? 1 : 0;
+  });
+}
+
+// ------------------------------------------
+// 🔇 Log throttle (pure, tested)
+// ------------------------------------------
+// 📌 For recurring low-value log lines (e.g. broken SSE frames):
+// log the first occurrence and then every Nth, so the problem
+// stays visible without flooding the log.
+export class LogThrottle {
+  private count = 0;
+
+  constructor(private readonly every = 100) {}
+
+  // 📥 Record one occurrence; true when this one should be logged.
+  next(): boolean {
+    this.count++;
+    return this.count === 1 || this.count % this.every === 0;
+  }
+
+  get total(): number {
+    return this.count;
+  }
+}
+
+// ------------------------------------------
 // 🌐 A2S client
 // ------------------------------------------
 export interface A2sClientOptions {
   baseUrl: string;
   token: string;
   onEvent: (event: unknown) => void;
+  // 📥 Frames replayed before the first `ready` boundary of the
+  // first connection are pre-startup history, not live events;
+  // they go here so the caller can baseline them without
+  // notifying (Aegis Bot common spec, B-2). Defaults to onEvent.
+  onReplay?: (event: unknown) => void;
   onConnectionChange?: (connected: boolean) => void;
   fetchFn?: typeof fetch;
 }
@@ -96,13 +141,18 @@ export class A2sClient {
   private readonly baseUrl: string;
   private readonly token: string;
   private readonly onEvent: (event: unknown) => void;
+  private readonly onReplay?: (event: unknown) => void;
   private readonly onConnectionChange?: (connected: boolean) => void;
   private readonly fetchFn: typeof fetch;
+  private readonly frameErrorLog = new LogThrottle(100);
 
   private abort: AbortController | null = null;
   private stopped = false;
   private seeded = false;
   private lastUpdatedAt: string | null = null;
+  // 📥 True until the first `ready` frame of the first connection:
+  // everything before it is the hub's retained replay.
+  private replayPending = true;
 
   connected = false;
   eventsReceived = 0;
@@ -111,6 +161,7 @@ export class A2sClient {
     this.baseUrl = options.baseUrl.replace(/\/+$/, "");
     this.token = options.token;
     this.onEvent = options.onEvent;
+    this.onReplay = options.onReplay;
     this.onConnectionChange = options.onConnectionChange;
     this.fetchFn = options.fetchFn ?? fetch;
   }
@@ -175,7 +226,7 @@ export class A2sClient {
       try {
         if (this.seeded && this.lastUpdatedAt) {
           const missed = await this.fetchEvents(this.lastUpdatedAt, 200);
-          for (const event of missed) this.deliver(event);
+          for (const event of sortByUpdatedAt(missed)) this.deliver(event);
         }
         await this.streamOnce();
         backoffMs = 1000;
@@ -208,11 +259,29 @@ export class A2sClient {
       const { frames, rest } = parseSseFrames(buffer);
       buffer = rest;
       for (const frame of frames) {
-        if (frame.event === "ready" || !frame.data) continue;
+        if (frame.event === "ready") {
+          // 🏁 The first ready boundary ends the retained replay
+          // of the first connection; later frames are live.
+          this.replayPending = false;
+          continue;
+        }
+        if (!frame.data) continue;
         try {
-          this.deliver(JSON.parse(frame.data));
+          const event: unknown = JSON.parse(frame.data);
+          if (this.replayPending && this.onReplay) {
+            // 📥 Pre-startup history: baseline it, never notify.
+            // Still tracked so since= recovery stays accurate.
+            this.trackUpdatedAt(event);
+            this.onReplay(event);
+          } else {
+            this.deliver(event);
+          }
         } catch {
-          logError("a2s", "ignored an unparseable SSE frame");
+          // 🔇 Broken frames are logged without content, throttled
+          // to the first occurrence and every 100th after that.
+          if (this.frameErrorLog.next()) {
+            logError("a2s", `ignored an unparseable SSE frame (occurrence ${this.frameErrorLog.total})`);
+          }
         }
       }
     }
