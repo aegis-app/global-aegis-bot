@@ -8,6 +8,7 @@
 
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
+import { logError } from "./log.js";
 import { classifyRegion, type RegionId } from "./regions.js";
 import type { QuakeEvent } from "./types.js";
 
@@ -79,9 +80,9 @@ export class SubscriptionStore {
       const aside = `${this.filePath}.corrupt-${Date.now()}`;
       try {
         renameSync(this.filePath, aside);
-        console.error(`[store] corrupt subscriptions file moved aside to ${aside}`);
+        logError("store", `corrupt subscriptions file moved aside to ${aside}`);
       } catch {
-        console.error("[store] corrupt subscriptions file could not be moved aside; starting empty");
+        logError("store", "corrupt subscriptions file could not be moved aside; starting empty");
       }
       this.subs.clear();
     }
