@@ -5,9 +5,13 @@
 // an old telegram, A.A.S may store it with a fresh updatedAt, and a
 // naive bot would re-post a hours-old earthquake as breaking news.
 // Foreign events have no JMA intensity, so the guard keys on
-// magnitude instead: an event first seen ≥60 minutes after its
-// origin is baselined silently, and a known event re-notifies only
-// when its magnitude grows past the maximum seen so far.
+// magnitude instead. The update rule is the Aegis Bot common spec
+// (same shape as A.E.G.I.S, with magnitude as the primary metric):
+// an event first seen ≥60 minutes after its origin is baselined
+// silently; updates to a STALE event re-notify only when the
+// magnitude grows past the maximum seen so far; updates to a FRESH
+// event notify even when the magnitude is unchanged, because a
+// revised hypocentre, depth or source is still new information.
 
 import { quakeOriginMs, type QuakeEvent } from "./types.js";
 
@@ -41,14 +45,22 @@ export class QuakeGuard {
   // 🔍 Decide whether this delivery should produce an alert.
   apply(event: QuakeEvent, nowMs: number = Date.now()): GuardDecision {
     const prev = this.entries.get(event.key);
-    if (prev === undefined) {
+    const originMs = quakeOriginMs(event);
+    // 🕐 Fresh events — and events whose origin time cannot be
+    // parsed, where the guard does not apply — always notify,
+    // first sight and updates alike. The baseline watermark is
+    // still updated so the stale rule below stays accurate.
+    if (originMs === null || nowMs - originMs < STALE_MS) {
       this.recordBaseline(event);
-      const originMs = quakeOriginMs(event);
-      // 🕐 Unparseable origin time → the guard does not apply.
-      if (originMs !== null && nowMs - originMs >= STALE_MS) return "skip";
       return "notify";
     }
-    // 🔄 Known event: notify only on a magnitude increase.
+    // 🕐 Stale events: the first sighting only records the
+    // baseline; an update notifies only when its magnitude
+    // exceeds the maximum seen so far.
+    if (prev === undefined) {
+      this.recordBaseline(event);
+      return "skip";
+    }
     if (event.magnitude !== null && (prev.maxMagnitude === null || event.magnitude > prev.maxMagnitude)) {
       this.recordBaseline(event);
       return "notify";
