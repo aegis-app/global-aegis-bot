@@ -180,18 +180,34 @@ async function main(): Promise<void> {
     }
   });
 
-  client.once(Events.ClientReady, (readyClient) => {
-    logInfo("main", `logged in as ${readyClient.user.tag}`);
-    startPresence(client, () => a2s.connected);
-    // 📣 Register the global commands on every startup so a fresh
-    // deploy never silently has zero commands. A failure is logged
-    // only — alert delivery must keep flowing without commands.
-    void registerCommands(config.discordToken)
-      .then((count) => logInfo("main", `registered ${count} global commands`))
-      .catch((err) => logError("main", `failed to register global commands: ${(err as Error).message}`));
-  });
+  // 🛑 Graceful shutdown, mirroring A.E.G.I.S: stop the intake,
+  // disconnect from Discord, and exit 0 so a supervisor restart
+  // begins from a clean state.
+  const shutdown = () => {
+    logInfo("main", "shutting down");
+    a2s.stop();
+    void client.destroy();
+    process.exit(0);
+  };
+  process.on("SIGINT", shutdown);
+  process.on("SIGTERM", shutdown);
 
+  // 🚀 Startup sequence, in the common Aegis Bot log order:
+  // subscriptions loaded (above) → logged in → commands
+  // registered → baseline seeded → A.A.S connected.
   await client.login(config.discordToken);
+  logInfo("main", `logged in as ${client.user?.tag ?? "unknown"}`);
+  startPresence(client, () => a2s.connected);
+
+  // 📣 Register the global commands on every startup so a fresh
+  // deploy never silently has zero commands. A failure is logged
+  // only — alert delivery must keep flowing without commands.
+  try {
+    const count = await registerCommands(config.discordToken);
+    logInfo("main", `registered ${count} global commands`);
+  } catch (err) {
+    logError("main", `failed to register global commands: ${(err as Error).message}`);
+  }
 
   // 🌱 Seed from the retained events first so a restart does not
   // re-alert history, then join the live stream.
