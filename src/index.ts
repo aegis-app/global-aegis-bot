@@ -7,7 +7,7 @@
 
 import { Client, EmbedBuilder, Events, GatewayIntentBits } from "discord.js";
 import { A2sClient, DedupeTracker } from "./a2s.js";
-import { HELP_TEXT } from "./commands.js";
+import { canManageChannels, HELP_TEXT } from "./commands.js";
 import { loadConfig } from "./config.js";
 import { registerCommands } from "./deploy.js";
 import { buildAlertEmbed, buildTestEvent, FOOTER_TEXT, magnitudeLabel } from "./embeds.js";
@@ -86,6 +86,15 @@ async function main(): Promise<void> {
   client.on(Events.InteractionCreate, async (interaction) => {
     if (!interaction.isChatInputCommand()) return;
     try {
+      // 🔐 Runtime half of the permission double gate (B-4): the
+      // definition-side Manage Channels gate is re-checked here.
+      if (
+        (interaction.commandName === "subscribe" || interaction.commandName === "unsubscribe" || interaction.commandName === "test") &&
+        !canManageChannels(interaction.memberPermissions)
+      ) {
+        await interaction.reply({ content: "You need the Manage Channels permission to use this command.", ephemeral: true });
+        return;
+      }
       switch (interaction.commandName) {
         case "subscribe": {
           if (!interaction.guildId || !interaction.channelId) {
