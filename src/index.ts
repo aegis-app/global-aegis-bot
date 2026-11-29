@@ -18,12 +18,10 @@ import { classifyRegion, REGION_NAMES, type RegionId } from "./regions.js";
 import { SubscriptionStore, type Subscription } from "./store.js";
 import { asForeignQuake, quakeOriginMs, type QuakeEvent } from "./types.js";
 
-const STORE_PATH = process.env.SUBSCRIPTIONS_PATH ?? "data/subscriptions.json";
-
 async function main(): Promise<void> {
   const config = loadConfig();
 
-  const store = new SubscriptionStore(STORE_PATH);
+  const store = new SubscriptionStore(config.subscriptionsFile);
   store.load();
   logInfo("main", `loaded ${store.count} subscription(s)`);
 
