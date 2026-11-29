@@ -76,16 +76,3 @@ export function buildCommands(): (SlashCommandBuilder | SlashCommandOptionsOnlyB
 export function buildCommandsJson(): unknown[] {
   return buildCommands().map((c) => c.toJSON());
 }
-
-export const HELP_TEXT = [
-  "**Global Aegis** posts worldwide earthquake alerts from A.A.S (Aegis Alert System) into subscribed channels.",
-  "",
-  "`/subscribe [min_magnitude] [region]` — subscribe this channel (defaults: M5.0+, all regions). Requires Manage Channels.",
-  "`/unsubscribe` — remove this channel's subscription. Requires Manage Channels.",
-  "`/subscriptions` — list this server's subscriptions.",
-  "`/latest` — the most recent worldwide earthquakes seen.",
-  "`/status` — connection state and counters.",
-  "`/test` — post a labelled test alert here.",
-  "",
-  "Alerts cover foreign (non-Japan) earthquakes only. Japan alerts are handled by the sister bot A.E.G.I.S.",
-].join("\n");

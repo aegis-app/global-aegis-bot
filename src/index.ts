@@ -5,20 +5,21 @@
 // dedupe → stale guard → subscription filter → Discord delivery,
 // plus slash command handling and the presence loop.
 
-import { Client, EmbedBuilder, Events, GatewayIntentBits } from "discord.js";
+import { Client, Events, GatewayIntentBits } from "discord.js";
 import { A2sClient, DedupeTracker } from "./a2s.js";
-import { canManageChannels, HELP_TEXT } from "./commands.js";
+import { canManageChannels } from "./commands.js";
 import { loadConfig } from "./config.js";
 import { registerCommands } from "./deploy.js";
-import { buildAlertEmbed, buildTestEvent, FOOTER_TEXT, magnitudeLabel } from "./embeds.js";
+import { buildAlertEmbed, buildHelpEmbed, buildLatestEmbed, buildStatusEmbed, buildTestEvent } from "./embeds.js";
 import { QuakeGuard, QuakeJournal } from "./guard.js";
 import { logError, logInfo } from "./log.js";
 import { startPresence } from "./presence.js";
-import { classifyRegion, REGION_NAMES, type RegionId } from "./regions.js";
+import { REGION_NAMES, type RegionId } from "./regions.js";
 import { SubscriptionStore, type Subscription } from "./store.js";
-import { asForeignQuake, quakeOriginMs, type QuakeEvent } from "./types.js";
+import { asForeignQuake, type QuakeEvent } from "./types.js";
 
 async function main(): Promise<void> {
+  const startedAt = Date.now();
   const config = loadConfig();
 
   const store = new SubscriptionStore(config.subscriptionsFile);
@@ -133,35 +134,26 @@ async function main(): Promise<void> {
           break;
         }
         case "latest": {
+          // 📰 Information query → public reply (common spec).
           const events = journal.latest(10);
           if (events.length === 0) {
-            await interaction.reply({ content: "No worldwide earthquakes seen yet.", ephemeral: true });
+            await interaction.reply({ content: "No worldwide earthquakes seen yet." });
             return;
           }
-          const lines = events.map((e) => {
-            const originMs = quakeOriginMs(e);
-            const when = originMs !== null ? `<t:${Math.floor(originMs / 1000)}:R>` : (e.originTime ?? e.time);
-            const region = REGION_NAMES[classifyRegion(e.lat, e.lon)];
-            return `**${magnitudeLabel(e.magnitude)}** — ${e.hypocenter} (${region}, ${when})`;
-          });
-          const embed = new EmbedBuilder()
-            .setTitle("Latest worldwide earthquakes")
-            .setDescription(lines.join("\n"))
-            .setFooter({ text: FOOTER_TEXT });
-          await interaction.reply({ embeds: [embed], ephemeral: true });
+          await interaction.reply({ embeds: [buildLatestEmbed(events)] });
           break;
         }
         case "status": {
-          const embed = new EmbedBuilder()
-            .setTitle("Global Aegis status")
-            .addFields(
-              { name: "A.A.S connection", value: a2s.connected ? "Connected" : "Reconnecting", inline: true },
-              { name: "Events received", value: String(a2s.eventsReceived), inline: true },
-              { name: "Foreign quakes seen", value: String(foreignEventsSeen), inline: true },
-              { name: "Subscriptions", value: String(store.count), inline: true },
-            )
-            .setFooter({ text: FOOTER_TEXT });
-          await interaction.reply({ embeds: [embed], ephemeral: true });
+          // 📊 Information query → public reply (common spec).
+          const embed = buildStatusEmbed({
+            connected: a2s.connected,
+            uptimeMs: Date.now() - startedAt,
+            eventsReceived: a2s.eventsReceived,
+            foreignSeen: foreignEventsSeen,
+            totalSubscriptions: store.count,
+            channelSubscription: store.get(interaction.channelId),
+          });
+          await interaction.reply({ embeds: [embed] });
           break;
         }
         case "test": {
@@ -175,7 +167,7 @@ async function main(): Promise<void> {
           break;
         }
         case "help": {
-          await interaction.reply({ content: HELP_TEXT, ephemeral: true });
+          await interaction.reply({ embeds: [buildHelpEmbed()], ephemeral: true });
           break;
         }
       }
