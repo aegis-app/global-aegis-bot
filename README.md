@@ -47,8 +47,7 @@ channel whose filters match the earthquake.
    the token is supplied out-of-band).
 2. Copy `.env.example` to `.env` and fill in the values.
 3. `npm install && npm run build`
-4. `npm run deploy` — register the global slash commands once.
-5. `npm start` (or pm2 with `ecosystem.config.cjs`).
+4. `npm start` (or pm2 with `ecosystem.config.cjs`) — the global slash commands are registered automatically on startup. (`npm run deploy` remains available to register without starting the bot.)
 
 ## Environment variables
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- Slash commands are now registered on startup (ClientReady), not only via the standalone deploy script — the first production start had zero registered commands because the script had not been run
+
 ## v1.0.0 (2026-11-29)
 
 ### Added
