@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -64,6 +64,55 @@ test("corrupt file is moved aside and recovered empty", () => {
   // The store stays usable afterwards.
   store.upsert({ guildId: "g1", channelId: "c1" });
   assert.ok(existsSync(path));
+});
+
+test("a record with an unknown region id is dropped on load", () => {
+  const path = tempStorePath();
+  writeFileSync(
+    path,
+    JSON.stringify({
+      subscriptions: [
+        { guildId: "g1", channelId: "c-ok", minMagnitude: 5.0, region: "taiwan" },
+        { guildId: "g1", channelId: "c-bad", minMagnitude: 5.0, region: "atlantis" },
+        { guildId: "g1", channelId: "c-all", minMagnitude: 5.0, region: "all" },
+      ],
+    }),
+    "utf8",
+  );
+  const store = new SubscriptionStore(path);
+  store.load();
+  assert.equal(store.count, 2);
+  assert.ok(store.get("c-ok"));
+  assert.equal(store.get("c-bad"), undefined);
+  assert.ok(store.get("c-all"));
+});
+
+test("saved JSON ends with a trailing newline", () => {
+  const path = tempStorePath();
+  const store = new SubscriptionStore(path);
+  store.upsert({ guildId: "g1", channelId: "c1" });
+  const raw = readFileSync(path, "utf8");
+  assert.ok(raw.endsWith("}\n"), "file ends with a newline");
+  assert.ok(!raw.endsWith("\n\n"), "exactly one trailing newline");
+});
+
+test("missing createdAt/updatedAt default to load time, not the epoch", () => {
+  const path = tempStorePath();
+  writeFileSync(
+    path,
+    JSON.stringify({ subscriptions: [{ guildId: "g1", channelId: "c1", minMagnitude: 5.0, region: "all" }] }),
+    "utf8",
+  );
+  const before = Date.now();
+  const store = new SubscriptionStore(path);
+  store.load();
+  const after = Date.now();
+  const sub = store.get("c1");
+  assert.ok(sub);
+  for (const stamp of [sub.createdAt, sub.updatedAt]) {
+    const ms = Date.parse(stamp);
+    assert.ok(ms >= before - 1000 && ms <= after + 1000, `${stamp} is near load time`);
+  }
 });
 
 function sub(partial: Partial<Subscription>): Subscription {
