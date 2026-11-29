@@ -9,6 +9,7 @@ import { Client, EmbedBuilder, Events, GatewayIntentBits } from "discord.js";
 import { A2sClient, DedupeTracker } from "./a2s.js";
 import { HELP_TEXT } from "./commands.js";
 import { loadConfig } from "./config.js";
+import { registerCommands } from "./deploy.js";
 import { buildAlertEmbed, buildTestEvent, FOOTER_TEXT, magnitudeLabel } from "./embeds.js";
 import { QuakeGuard, QuakeJournal } from "./guard.js";
 import { startPresence } from "./presence.js";
@@ -177,6 +178,12 @@ async function main(): Promise<void> {
   client.once(Events.ClientReady, (readyClient) => {
     console.log(`[global-aegis] logged in as ${readyClient.user.tag}`);
     startPresence(client, () => a2s.connected);
+    // 📣 Register the global commands on every startup so a fresh
+    // deploy never silently has zero commands. A failure is logged
+    // only — alert delivery must keep flowing without commands.
+    void registerCommands(config.discordToken)
+      .then((count) => console.log(`[global-aegis] registered ${count} global commands`))
+      .catch((err) => console.error(`[global-aegis] failed to register global commands: ${(err as Error).message}`));
   });
 
   await client.login(config.discordToken);
