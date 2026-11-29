@@ -7,6 +7,7 @@
 // Authentication is a Bearer token from the environment; it is
 // never logged and never hardcoded.
 
+import { logError } from "./log.js";
 import type { A2sEventEnvelope } from "./types.js";
 
 // ------------------------------------------
@@ -180,7 +181,7 @@ export class A2sClient {
         backoffMs = 1000;
       } catch (err) {
         if (this.stopped) break;
-        console.error(`[a2s] connection error: ${(err as Error).message}`);
+        logError("a2s", `connection error: ${(err as Error).message}`);
       }
       this.setConnected(false);
       if (this.stopped) break;
@@ -211,7 +212,7 @@ export class A2sClient {
         try {
           this.deliver(JSON.parse(frame.data));
         } catch {
-          console.error("[a2s] ignored an unparseable SSE frame");
+          logError("a2s", "ignored an unparseable SSE frame");
         }
       }
     }

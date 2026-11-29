@@ -12,6 +12,7 @@ import { loadConfig } from "./config.js";
 import { registerCommands } from "./deploy.js";
 import { buildAlertEmbed, buildTestEvent, FOOTER_TEXT, magnitudeLabel } from "./embeds.js";
 import { QuakeGuard, QuakeJournal } from "./guard.js";
+import { logError, logInfo } from "./log.js";
 import { startPresence } from "./presence.js";
 import { classifyRegion, REGION_NAMES, type RegionId } from "./regions.js";
 import { SubscriptionStore, type Subscription } from "./store.js";
@@ -24,7 +25,7 @@ async function main(): Promise<void> {
 
   const store = new SubscriptionStore(STORE_PATH);
   store.load();
-  console.log(`[global-aegis] loaded ${store.count} subscription(s)`);
+  logInfo("main", `loaded ${store.count} subscription(s)`);
 
   const dedupe = new DedupeTracker();
   const guard = new QuakeGuard();
@@ -41,7 +42,7 @@ async function main(): Promise<void> {
         await channel.send({ embeds: [buildAlertEmbed(event)] });
       }
     } catch (err) {
-      console.error(`[global-aegis] failed to post to channel ${sub.channelId}: ${(err as Error).message}`);
+      logError("notify", `failed to post to channel ${sub.channelId}: ${(err as Error).message}`);
     }
   }
 
@@ -72,7 +73,7 @@ async function main(): Promise<void> {
     baseUrl: config.a2sBaseUrl,
     token: config.a2sToken,
     onEvent: handleEvent,
-    onConnectionChange: (connected) => console.log(`[a2s] ${connected ? "connected" : "disconnected"}`),
+    onConnectionChange: (connected) => logInfo("a2s", connected ? "connected" : "disconnected"),
   });
 
   // ------------------------------------------
@@ -168,7 +169,7 @@ async function main(): Promise<void> {
         }
       }
     } catch (err) {
-      console.error(`[global-aegis] command ${interaction.commandName} failed: ${(err as Error).message}`);
+      logError("commands", `command ${interaction.commandName} failed: ${(err as Error).message}`);
       if (interaction.isRepliable() && !interaction.replied) {
         await interaction.reply({ content: "Something went wrong handling that command.", ephemeral: true }).catch(() => {});
       }
@@ -176,14 +177,14 @@ async function main(): Promise<void> {
   });
 
   client.once(Events.ClientReady, (readyClient) => {
-    console.log(`[global-aegis] logged in as ${readyClient.user.tag}`);
+    logInfo("main", `logged in as ${readyClient.user.tag}`);
     startPresence(client, () => a2s.connected);
     // 📣 Register the global commands on every startup so a fresh
     // deploy never silently has zero commands. A failure is logged
     // only — alert delivery must keep flowing without commands.
     void registerCommands(config.discordToken)
-      .then((count) => console.log(`[global-aegis] registered ${count} global commands`))
-      .catch((err) => console.error(`[global-aegis] failed to register global commands: ${(err as Error).message}`));
+      .then((count) => logInfo("main", `registered ${count} global commands`))
+      .catch((err) => logError("main", `failed to register global commands: ${(err as Error).message}`));
   });
 
   await client.login(config.discordToken);
@@ -192,14 +193,14 @@ async function main(): Promise<void> {
   // re-alert history, then join the live stream.
   try {
     await a2s.seedFromRest(recordBaseline);
-    console.log("[a2s] seeded from retained events");
+    logInfo("a2s", "seeded from retained events");
   } catch (err) {
-    console.error(`[a2s] seeding failed (continuing to stream): ${(err as Error).message}`);
+    logError("a2s", `seeding failed (continuing to stream): ${(err as Error).message}`);
   }
   void a2s.run();
 }
 
 main().catch((err) => {
-  console.error(err);
+  logError("main", err instanceof Error ? (err.stack ?? err.message) : String(err));
   process.exit(1);
 });
