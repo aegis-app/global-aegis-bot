@@ -1,9 +1,20 @@
 // ==========================================
 // ⌨️ Slash command definitions
 // ==========================================
-// 📌 Global commands, English. /subscribe and /unsubscribe change
-// server state, so they carry the Manage Channels default member
-// permission; the read-only commands are open to everyone.
+// 📌 Global commands, English. /subscribe, /unsubscribe and /test
+// change server state (or post into the channel), so they carry
+// the Manage Channels default member permission AND are re-checked
+// at runtime in the handler — the definition-side gate alone does
+// not cover stale registrations or other entry paths (Aegis Bot
+// common spec, B-4). The read-only commands are open to everyone.
+
+// 🔐 Runtime half of the double gate: does this member hold
+// Manage Channels in the current channel context?
+export function canManageChannels(
+  memberPermissions: Readonly<{ has: (permission: bigint) => boolean }> | null | undefined,
+): boolean {
+  return memberPermissions?.has(PermissionFlagsBits.ManageChannels) ?? false;
+}
 
 import { PermissionFlagsBits, SlashCommandBuilder, SlashCommandOptionsOnlyBuilder } from "discord.js";
 import { REGION_IDS, REGION_NAMES } from "./regions.js";
@@ -54,7 +65,8 @@ export function buildCommands(): (SlashCommandBuilder | SlashCommandOptionsOnlyB
 
   const test = new SlashCommandBuilder()
     .setName("test")
-    .setDescription("Post a labelled test alert to this channel");
+    .setDescription("Post a labelled test alert to this channel")
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageChannels);
 
   const help = new SlashCommandBuilder().setName("help").setDescription("Show how to use Global Aegis");
 
