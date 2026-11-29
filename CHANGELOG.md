@@ -2,8 +2,24 @@
 
 ## Unreleased
 
+### Added
+- `/help` now answers with an embed, and `/status` also shows the bot's uptime and the current channel's own subscription state
+- Graceful shutdown on SIGINT/SIGTERM (A.A.S intake stop + Discord disconnect, exit 0)
+- SECURITY.md and CODE_OF_CONDUCT.md
+
+### Changed
+- Spec unification with A.E.G.I.S (Aegis Bot common spec, Issue #4):
+  - Fresh quake updates now notify even when the magnitude is unchanged; stale updates still notify only on a magnitude increase
+  - Events replayed over SSE before the first connection's `ready` frame are baselined even when the REST seed window missed them, and REST recovery now processes events in `updatedAt` ascending order
+  - `/status` and `/latest` now reply publicly instead of ephemerally
+  - Alert embed footers now name the actual source agencies (e.g. "Data: USGS, EMSC via A.A.S (Aegis Alert System)")
+  - Log lines now carry an ISO timestamp and a component name: `[<time>] [<component>] <message>`, and the startup sequence emits them in the common order
+  - `A2S_BASE_URL` is now optional (default `http://localhost:8730`); the subscription path variable is now `SUBSCRIPTIONS_FILE` (`SUBSCRIPTIONS_PATH` still honoured as a deprecated alias)
+
 ### Fixed
-- Slash commands are now registered on startup (ClientReady), not only via the standalone deploy script — the first production start had zero registered commands because the script had not been run
+- Slash commands are now registered on startup, not only via the standalone deploy script — the first production start had zero registered commands because the script had not been run
+- `/test` now requires the Manage Channels permission, enforced by both a definition-side gate and a runtime re-check (the re-check also covers `/subscribe` and `/unsubscribe`)
+- Subscriptions stored with an unknown region id are dropped on load instead of silently never matching; saved subscription JSON now ends with a trailing newline, and missing `createdAt`/`updatedAt` default to load time instead of the epoch
 
 ## v1.0.0 (2026-11-29)
 

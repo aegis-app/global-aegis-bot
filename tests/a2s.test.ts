@@ -1,3 +1,6 @@
+// ==========================================
+// 🧪 A.A.S intake tests
+// ==========================================
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { A2sClient, DedupeTracker, LogThrottle, parseSseFrames, sortByUpdatedAt } from "../src/a2s.js";

@@ -1,3 +1,6 @@
+// ==========================================
+// 🧪 Stale-event guard + journal tests
+// ==========================================
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { QuakeGuard, QuakeJournal, STALE_MS } from "../src/guard.js";

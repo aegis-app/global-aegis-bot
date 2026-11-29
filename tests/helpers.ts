@@ -1,4 +1,7 @@
-// 🧪 Shared factory for foreign quake events in tests.
+// ==========================================
+// 🧪 Shared test fixtures
+// ==========================================
+// 📌 Factory for foreign quake events in tests.
 import type { QuakeEvent } from "../src/types.js";
 
 let counter = 0;

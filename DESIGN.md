@@ -64,6 +64,12 @@ intensity, so the guard uses magnitude instead:
   maximum seen so far.
 - Unparseable origin time → the guard does not apply (notify).
 
+*Updated by decision 9 (2026-11-29): a fresh event (<60 minutes
+from its origin) now re-notifies on every update, even when the
+magnitude is unchanged — the "exceeds the maximum" rule applies
+only once the event has turned stale. The other rules above are
+unchanged.*
+
 The origin time is `originTime` (falling back to `time`), the field
 A.A.S provides precisely because foreign telegrams carry no origin
 time in their representative `time` field.
@@ -99,6 +105,153 @@ self-heals. A registration failure is logged as an error only;
 it never crashes or disconnects the bot, so alert delivery keeps
 flowing. `npm run deploy` remains available for registering
 without starting the bot.
+
+### 9. Spec unification with A.E.G.I.S (2026-11-29, Issue #4)
+A cross-repo audit compared this bot with A.E.G.I.S and drafted
+an "Aegis Bot common spec" (adopted in the section below). This
+bot conforms, changing behaviour where the audit called for it:
+
+- B-1: fresh updates notify even when the magnitude is
+  unchanged (decision 4 updated accordingly); stale updates
+  still notify only on a magnitude increase.
+- B-2: events in SSE frames before the first `ready` boundary
+  of the first connection are baselined through the same path
+  as the REST seed, so replayed events the seed window
+  (limit 200) missed never produce an alert; a genuine
+  post-`ready` update to one of them still does.
+- B-3: REST recovery processes events in `updatedAt` ascending
+  order.
+- B-4: `/test` requires Manage Channels, and `/subscribe`,
+  `/unsubscribe` and `/test` re-check the permission at
+  runtime (definition gate + runtime re-check).
+- B-5: the subscription path variable is `SUBSCRIPTIONS_FILE`
+  (`SUBSCRIPTIONS_PATH` remains a deprecated alias); all
+  environment reading moved into `src/config.ts`;
+  `A2S_BASE_URL` is optional with the `http://localhost:8730`
+  default (trailing slashes stripped).
+- Store: unknown region ids are dropped on load; saved JSON
+  ends with a trailing newline; missing `createdAt`/`updatedAt`
+  default to load time.
+- Logging: one central logger producing
+  `[<ISO time>] [<component>] <message>`; the startup sequence
+  is deterministic (store load → login → command registration
+  → REST seed → intake start — registration moved out of the
+  ClientReady handler from decision 8 into this sequence) and
+  its log lines emit in the common order. Broken SSE frames
+  are logged throttled (1st, then every 100th) without content.
+- Commands: `/help` answers with an embed; `/status` and
+  `/latest` reply publicly; `/status` shows uptime and this
+  channel's own subscription state.
+- Embeds: alert footers name the actual source agencies
+  (e.g. `Data: USGS, EMSC via A.A.S (Aegis Alert System)`);
+  non-alert embeds keep the plain brand footer.
+- Operations: graceful shutdown on SIGINT/SIGTERM (stop
+  intake, destroy the Discord client, exit 0); SECURITY.md
+  and CODE_OF_CONDUCT.md added.
+
+## Aegis Bot common spec (adopted 2026-11-29, Issue #4)
+
+This bot follows the common spec shared with A.E.G.I.S,
+adopted from the 2026-11-29 cross-repo audit. Product-specific
+values (target events, primary metric, language, maps) are
+defined by this document and are not spec violations.
+Process declaration for §11: `ecosystem.config.cjs` — name
+`global-aegis-bot`, `--env-file=.env`, autorestart,
+`max_memory_restart: 300M` (from the measured footprint).
+
+### 0. Scope
+- [x] Applies to bots that receive events from A.A.S (Aegis Alert System) and notify Discord
+- [x] Product differences (event kinds, primary filter metric, display language, maps) are not violations, but each bot's DESIGN.md states them
+
+### 1. Runtime
+- [x] TypeScript (ESM) + discord.js v14 + Node.js 20+
+- [x] tsconfig `strict: true`, module resolution NodeNext
+- [x] package.json scripts: `build` (tsc), `test` (build + `node --test`), `start` (`--env-file=.env`), `deploy` (command registration)
+
+### 2. Configuration
+- [x] Required env vars are `DISCORD_TOKEN` and `A2S_TOKEN`
+- [x] `A2S_BASE_URL` is optional, default `http://localhost:8730`, trailing slashes stripped
+- [x] Subscription path is `SUBSCRIPTIONS_FILE`, default `data/subscriptions.json`
+- [x] Every env var the code reads is listed in `.env.example` and the README config table
+- [x] Tokens never appear in logs, the repository or test data; A.A.S is called with `Authorization: Bearer`
+
+### 3. A.A.S intake
+- [x] Live intake via SSE (`GET /v1/stream`); gap recovery via REST (`GET /v1/events?since=`)
+- [x] Dedupe on the `(key, updatedAt)` pair, with a size cap (5,000)
+- [x] Reconnect backoff doubles from 1s, capped at 60s
+- [x] Recovered events are processed in `updatedAt` ascending order
+- [x] A baseline of known events is established before live delivery starts; pre-start knowledge never alerts as new
+
+### 4. Event guard
+- [x] A quake 60+ minutes past its origin (60 exactly included) is stale
+- [x] A stale quake's first sighting never notifies; the primary metric's maximum is recorded as the baseline
+- [x] A stale quake's update notifies only when the primary metric exceeds the baseline
+- [x] A fresh quake's update notifies even when the primary metric is unchanged
+- [x] An unparseable origin time disables the guard
+- [x] The subscription filter's handling of an unknown primary metric is documented per product and pinned by tests (here: unknown magnitude never matches)
+
+### 5. Subscription store
+- [x] Subscriptions are per channel; the file format is `{ "subscriptions": [...] }` JSON
+- [x] Saves are atomic (temp file + rename) and the directory is created automatically
+- [x] A corrupt file is moved aside to a backup, the bot starts empty, and the event is always logged
+- [x] Records are validated for required fields and types; enumerated fields are checked against their candidate set; invalid records are skipped
+
+### 6. Commands
+- [x] Commands register automatically on startup; a failure never crashes the bot; the standalone registration script remains
+- [x] Subscription-changing and test-posting commands are guarded by both the definition-side Manage Channels gate and a runtime re-check
+- [x] Admin actions, permission errors and help reply ephemerally; information queries reply publicly by default
+- [x] `/status` always includes the A.A.S connection state, uptime and this channel's subscription state
+- [x] `/help` answers with an embed
+- [x] `/test` posts are visibly marked as tests, distinct from real alerts
+- [x] Command exceptions are logged, and an unanswered interaction gets an ephemeral error reply
+
+### 7. Presence
+- [x] Presence is `Watching`, formatted `A.A.S[ product id] | {ping}ms | {connection state}`
+- [x] Updated at startup and every 60 seconds; it reflects the A.A.S connection state
+- [x] Bots with this display are exempt from the fleet presence cycle
+
+### 8. Logging
+- [x] Log lines are `[<ISO time>] [<component>] <message>`; message language follows the product language (English here)
+- [x] Startup emits state lines in the order: subscriptions loaded → logged in → commands registered → baseline/seed → A2S connected
+- [x] Tokens and secrets are never logged
+
+### 9. Embeds
+- [x] The footer identifies the actual sources and the A.A.S route
+- [x] Colour tiers follow the primary metric's severity
+- [x] Event embeds set `setTimestamp` to the origin time and also show the absolute time in the body
+- [x] Without a visual aid (map), the embed degrades to a link or text only; the notification itself is never dropped
+
+### 10. Error handling & operations
+- [x] Recovery is limited to three layers — A.A.S reconnect loop, discord.js reconnection, pm2 autorestart; no home-grown watchdog
+- [x] SIGINT/SIGTERM performs a graceful shutdown (stop intake, disconnect Discord)
+- [x] Send failures are caught per subscription and never stop delivery to others
+- [x] Partial startup failures (master fetch, seed, command registration) never take the whole bot down
+
+### 11. Process / deployment
+- [x] The process is declared in the repo's `ecosystem.config.cjs` (name, script, `--env-file=.env`, autorestart, memory limit)
+- [x] The memory limit is based on measured usage and recorded in DESIGN.md (300M, see above)
+- [x] Build scripts (`build.sh` / `build.bat`) stop on failure and run install, tests, build and an artifact message
+
+### 12. Repository / documents
+- [x] README: English primary, Japanese secondary, both with a meta table (version / status / runs on / implementation) kept in step with deployments
+- [x] DESIGN.md decision records take the form: number, date, decision, reason
+- [x] CHANGELOG keeps a permanent `Unreleased` section and fixed version headings/categories
+- [x] LICENSE is MIT; SECURITY.md and CODE_OF_CONDUCT.md are present
+- [x] Issue templates include `config.yml`, and type labels are applied automatically
+- [x] CI runs on `push(main)` / `pull_request` / `workflow_dispatch`: `npm ci` → build → test
+- [x] Releases bump the version on `main`, tag `vX.Y.Z`, and publish a notes-only GitHub Release
+- [x] Development flow: Issue → branch → PR → CI → Rebase and merge; commits are Conventional Commits (English)
+
+### 13. Tests
+- [x] Tests use the standard `node:test`; file names mirror the module under test
+- [x] Shared fixtures live in `tests/helpers.ts`
+- [x] Guard, dedupe, subscription filter and store corruption recovery are pinned by tests, including boundary values
+
+### 14. Comments
+- [x] Every source file starts with a `// ===` banner and an emoji + module-name heading
+- [x] Section headings and item comments carry subject-matched emoji markers
+- [x] Comment language follows the product language (English here)
+- [x] The comment convention is written down in CONTRIBUTING
 
 ## Region boxes
 

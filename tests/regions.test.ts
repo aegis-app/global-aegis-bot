@@ -1,3 +1,6 @@
+// ==========================================
+// 🧪 Region classification tests
+// ==========================================
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { classifyRegion } from "../src/regions.js";
