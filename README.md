@@ -3,8 +3,8 @@
 | Item | Value |
 | --- | --- |
 | Version | 1.0.0 |
-| Status | In development (not yet deployed) |
-| Runs on | — (deployment is a separate step) |
+| Status | Live (in production) |
+| Runs on | mabu server |
 | Implementation | TypeScript + discord.js v14 / Node.js |
 
 A Discord bot that posts **worldwide earthquake alerts** in English.
@@ -24,7 +24,8 @@ channel whose filters match the earthquake.
 - Region classification (Kamchatka & Kuril, Taiwan, Philippines,
   Indonesia, Asia, Oceania, Pacific, Americas, Europe, Africa)
 - Stale-event guard: old earthquakes re-delivered by a source are
-  baselined silently and only re-posted if their magnitude increases
+  baselined silently; stale updates are re-posted only if their
+  magnitude increases, while fresh updates are always re-posted
 - English alert embeds with UTC + relative timestamps, a Google Maps
   link, source agencies (USGS, EMSC, BMKG, Taiwan CWA, JMA) and
   tsunami notes when the source provides them
@@ -37,8 +38,8 @@ channel whose filters match the earthquake.
 | `/unsubscribe` | Remove the current channel's subscription | Manage Channels |
 | `/subscriptions` | List this server's subscriptions | — |
 | `/latest` | The 10 most recent worldwide earthquakes seen | — |
-| `/status` | A.A.S connection state and counters | — |
-| `/test` | Post a clearly-labelled test alert to the current channel | — |
+| `/status` | A.A.S connection state, uptime and this channel's subscription | — |
+| `/test` | Post a clearly-labelled test alert to the current channel | Manage Channels |
 | `/help` | Usage summary | — |
 
 ## Setup
@@ -53,9 +54,10 @@ channel whose filters match the earthquake.
 
 | Variable | Description |
 | --- | --- |
-| `DISCORD_TOKEN` | Discord bot token |
-| `A2S_BASE_URL` | Base URL of the A.A.S hub, e.g. `http://<host>:8730` |
-| `A2S_TOKEN` | Named client token issued by the A.A.S hub for this bot |
+| `DISCORD_TOKEN` | Discord bot token (required) |
+| `A2S_BASE_URL` | Base URL of the A.A.S hub, e.g. `http://<host>:8730` (optional, default `http://localhost:8730`) |
+| `A2S_TOKEN` | Named client token issued by the A.A.S hub for this bot (required) |
+| `SUBSCRIPTIONS_FILE` | Subscription store path (optional, default `data/subscriptions.json`; `SUBSCRIPTIONS_PATH` is a deprecated alias) |
 
 ## Coverage note
 

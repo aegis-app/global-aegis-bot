@@ -29,6 +29,17 @@ docs: record the region box table in DESIGN.md
 
 Types in use: `feat`, `fix`, `docs`, `test`, `chore`, `refactor`.
 
+## Code comments
+
+Comments follow the convention of the A.A.S (A2S) hub repository:
+banner headers with an emoji title at the top of each module, and
+subject-matched emoji markers on substantive comments
+(📌 point, 📍 location, 🕐 time, 🔢 count, ⚠️ caution, 🔄 reconnect/update,
+📡 streaming, 🛡️ guard, 🗄️ store, 🌍 region, 🧪 tests).
+Test files carry the same banner headers. Comments in this
+repository are written in English. See DESIGN.md for the recorded
+decision.
+
 ## Releases
 
 1. Bump the version in `package.json` and add a CHANGELOG entry.
