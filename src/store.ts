@@ -9,7 +9,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { logError } from "./log.js";
-import { classifyRegion, type RegionId } from "./regions.js";
+import { classifyRegion, REGION_IDS, type RegionId } from "./regions.js";
 import type { QuakeEvent } from "./types.js";
 
 export interface Subscription {
@@ -42,14 +42,22 @@ function validSubscription(value: unknown): Subscription | null {
   if (typeof v.guildId !== "string" || typeof v.channelId !== "string") return null;
   const minMagnitude =
     typeof v.minMagnitude === "number" && Number.isFinite(v.minMagnitude) ? v.minMagnitude : DEFAULT_MIN_MAGNITUDE;
-  const region = typeof v.region === "string" ? (v.region as Subscription["region"]) : DEFAULT_REGION;
+  // 🌍 The region is a closed set of ids. An unknown id would
+  // silently match nothing forever, so the record is dropped
+  // like any other invalid record (Aegis Bot common spec).
+  const regionValue = typeof v.region === "string" ? v.region : DEFAULT_REGION;
+  if (regionValue !== "all" && !(REGION_IDS as readonly string[]).includes(regionValue)) return null;
+  const region = regionValue as Subscription["region"];
+  // 🕐 Missing timestamps default to load time, not the epoch —
+  // 1970 values would confuse ordering and display downstream.
+  const now = new Date().toISOString();
   return {
     guildId: v.guildId,
     channelId: v.channelId,
     minMagnitude,
     region,
-    createdAt: typeof v.createdAt === "string" ? v.createdAt : new Date(0).toISOString(),
-    updatedAt: typeof v.updatedAt === "string" ? v.updatedAt : new Date(0).toISOString(),
+    createdAt: typeof v.createdAt === "string" ? v.createdAt : now,
+    updatedAt: typeof v.updatedAt === "string" ? v.updatedAt : now,
   };
 }
 
@@ -93,7 +101,7 @@ export class SubscriptionStore {
     mkdirSync(dirname(this.filePath), { recursive: true });
     const tmp = `${this.filePath}.tmp`;
     const body = JSON.stringify({ subscriptions: [...this.subs.values()] }, null, 2);
-    writeFileSync(tmp, body, "utf8");
+    writeFileSync(tmp, body + "\n", "utf8");
     renameSync(tmp, this.filePath);
   }
 
