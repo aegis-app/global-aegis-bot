@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.1.0 (2026-11-29)
+
 ### Added
 - `/help` now answers with an embed, and `/status` also shows the bot's uptime and the current channel's own subscription state
 - Graceful shutdown on SIGINT/SIGTERM (A.A.S intake stop + Discord disconnect, exit 0)
