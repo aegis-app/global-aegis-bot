@@ -301,3 +301,28 @@ tested per box, not geographic truth.
 - Per-region default thresholds tuned with operating experience
 - Tsunami-specific alerting if the hub gains dedicated foreign
   tsunami sources
+
+## Aegis family common spec
+
+This component follows the "Aegis family common spec" (master copy:
+`docs/COMMON-SPEC.md` in the aegis-bot repository, formalized
+2026-12-01). The spec text is not copied here; read the master.
+The two-bot checklist above remains this bot's adoption record for
+the bot-specific parts. This component's deliberate divergences
+from the family spec are product differences, recorded here:
+
+- **English UI**: all user-visible text is English (the family
+  label canon is Japanese; this bot renders the English source
+  names and its own English wording instead).
+- **Quake-only coverage**: only foreign quake events are handled,
+  by product design; the other 14 kinds are out of scope, not
+  dropped silently.
+- **No edit-in-place updates**: alerts are new posts only; the
+  bot does not edit a message as an event series progresses
+  (aegis-bot does). Fresh updates still post under the shared
+  freshness rules.
+- **Null-magnitude events never notify**: a product rule kept
+  since v1.0.0.
+- **Presence**: the A.A.S connection-status presence is shared
+  with aegis-bot; like aegis-bot, this bot is exempt from the
+  fleet presence cycle.
