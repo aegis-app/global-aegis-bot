@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Fixed
+- Source names: an A.A.S source id with no display name no longer renders raw in the Sources field and alert footer — it falls back to the neutral "Unknown source". The `dmdss` route (JMA telegrams) is now named "JMA", matching aegis-bot's attribution (Aegis family unification, stage 2)
+
 ## v1.1.1 (2026-11-30)
 
 ### Fixed

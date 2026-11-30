@@ -41,12 +41,20 @@ const SOURCE_NAMES: Record<string, string> = {
   bmkg: "BMKG",
   cwa: "Taiwan CWA",
   p2p: "JMA",
+  // 📌 The DMDSS route carries JMA telegrams, so it names the
+  // same agency as the P2P route (aegis-bot's attribution does
+  // the same). Without this entry the raw route id leaked into
+  // the Sources field and footer.
+  dmdss: "JMA",
 };
 
 // 📡 Human-readable agency names for the Sources field.
+// 📌 Source ids are internal route identifiers: an id with no
+// display name must never render raw, so unknown ids fall back
+// to a neutral label instead of the id itself.
 export function sourceNames(sources: readonly string[]): string {
   if (sources.length === 0) return "Unknown";
-  return sources.map((s) => SOURCE_NAMES[s.toLowerCase()] ?? s).join(", ");
+  return sources.map((s) => SOURCE_NAMES[s.toLowerCase()] ?? "Unknown source").join(", ");
 }
 
 // 🌍 The alert embed for one foreign quake event.
