@@ -149,6 +149,25 @@ bot conforms, changing behaviour where the audit called for it:
   intake, destroy the Discord client, exit 0); SECURITY.md
   and CODE_OF_CONDUCT.md added.
 
+### 10. Aleutian date-line fix for region classification (2026-11-30)
+Decision: the region box table gains an Americas band
+(lat 45–62, lon 170–180) ahead of the Asia box, and the
+Americas box's longitude floor widens from −170 to −180.
+Reason: the Aleutian chain straddles the date line, and its
+western half (Near Islands, Rat Islands) sits at positive
+longitudes 170–180, which the Americas box (lon −170…−30)
+could never match — the 2026-11-30 Rat Islands M7.5
+(51.6, 177.0) classified as Asia (other) here, while −179
+fell to Pacific and −165 to Americas: one chain, three
+regions. North of lat 62 stays Asia (Chukotka). A deliberate
+side effect, accepted for parity: the open north Pacific
+point (45.0, −175.0), previously Pacific, now falls inside
+the widened Americas box. The fix was made first in
+aegis-bot (whose classifier was ported from this one) and is
+applied here unchanged, so the two bots' box tables — and
+therefore their region classifications — are in exact sync
+again, as the common spec requires of shared tables.
+
 ## Aegis Bot common spec (adopted 2026-11-29, Issue #4)
 
 This bot follows the common spec shared with A.E.G.I.S,
@@ -264,10 +283,11 @@ box wins, so the four ingest regions beat the continental boxes.
 | taiwan | 20–26.5 | 118–123.5 | A.A.S ingest region |
 | philippines | 4–19.5 | 116–127.5 | A.A.S ingest region |
 | indonesia | −11–6 | 94–141 | A.A.S ingest region |
+| americas (Aleutian band) | 45–62 | 170–180 | western Aleutians at positive longitudes, ahead of the Asia box (decision 10) |
 | asia | 0–80 | 60–180 | rest of Asia |
 | oceania | −50–0 | 110–180 | Australia, New Zealand, SW Pacific |
 | pacific | −60–10 | −180–−120 | island chains east of 180°; leftover open-Pacific points (lon >160 or <−120 outside every box) also classify here |
-| americas | −60–75 | −170–−30 | North & South America |
+| americas | −60–75 | −180–−30 | North & South America, incl. the eastern Aleutians |
 | europe | 35–72 | −25–60 | incl. Iceland, Mediterranean |
 | africa | −35–35 | −20–55 | |
 | other | — | — | no coordinates, or outside every box |
