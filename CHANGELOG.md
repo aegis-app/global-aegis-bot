@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Changed
+- DESIGN.md now references the formalized Aegis family common spec (master copy in the aegis-bot repository) and records this bot's deliberate divergences (English UI, quake-only coverage, no edit-in-place updates, null-magnitude rule) (Aegis family unification, stage 5; no code changes)
+
 ## v1.1.2 (2026-12-01)
 
 ### Fixed
