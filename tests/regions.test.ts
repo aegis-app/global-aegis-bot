@@ -40,13 +40,34 @@ test("oceania box", () => {
 test("pacific: island chains east of 180 and the open north Pacific", () => {
   assert.equal(classifyRegion(-15.5, -172.8), "pacific"); // Samoa
   assert.equal(classifyRegion(-17.6, -149.4), "pacific"); // Tahiti
-  assert.equal(classifyRegion(45.0, -175.0), "pacific"); // open north Pacific, west of the Americas box
 });
 
 test("americas box", () => {
   assert.equal(classifyRegion(19.4, -99.1), "americas"); // Mexico City area
   assert.equal(classifyRegion(61.0, -150.0), "americas"); // Anchorage
   assert.equal(classifyRegion(-33.4, -70.6), "americas"); // Santiago
+});
+
+test("americas: the Aleutian chain on both sides of the date line", () => {
+  // 📌 Real coordinates of the 2026-11-30 Rat Islands M7.5. At
+  // positive longitude (177.0) the chain never matched the
+  // negative-longitude Americas box and the Asia box (lon
+  // 60–180) claimed it instead. The chain is Alaska (Americas)
+  // on both sides of the date line.
+  assert.equal(classifyRegion(51.6, 177.0), "americas"); // Rat Islands
+  assert.equal(classifyRegion(52.8, 172.9), "americas"); // Attu (western end of the chain)
+  assert.equal(classifyRegion(52.2, -174.2), "americas"); // Andreanof Islands (east of the line)
+  // 📌 Chukotka north of lat 62 stays Asia
+  assert.equal(classifyRegion(64.7, 177.5), "asia"); // Anadyr
+  // 📌 Kamchatka–Kuril is unchanged (not stolen by the Americas band)
+  assert.equal(classifyRegion(53.0, 158.0), "kamchatka-kuril"); // Kamchatka Peninsula
+  assert.equal(classifyRegion(50.6, 156.1), "kamchatka-kuril"); // Paramushir (Kuril)
+  // 📌 Deliberate side effect of widening the Americas box to
+  // −180: the open north Pacific point south of the chain,
+  // previously "pacific" as "west of the Americas box", is now
+  // inside the box and classifies as Americas — the same
+  // behaviour as aegis-bot's table, which this one mirrors.
+  assert.equal(classifyRegion(45.0, -175.0), "americas"); // open north Pacific, south of the Aleutians
 });
 
 test("europe box", () => {
