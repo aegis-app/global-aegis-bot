@@ -5,6 +5,8 @@
 // filtering. The four regions A.A.S actively ingests today
 // (Kamchatka–Kuril, Taiwan, Philippines, Indonesia) are checked
 // first so they win over the broader continental boxes. The box
+// table is shared with A.E.G.I.S (aegis-bot/src/regions.ts) and
+// the two are kept identical — change both together. The box
 // table is documented in DESIGN.md; these are deliberate, tested
 // approximations, not geographic truth.
 
@@ -63,11 +65,21 @@ const BOXES: readonly Box[] = [
   { region: "taiwan", latMin: 20, latMax: 26.5, lonMin: 118, lonMax: 123.5 },
   { region: "philippines", latMin: 4, latMax: 19.5, lonMin: 116, lonMax: 127.5 },
   { region: "indonesia", latMin: -11, latMax: 6, lonMin: 94, lonMax: 141 },
+  // 🌎 The Aleutian chain is an Alaskan island chain straddling
+  // the date line: its western end (Near Islands, Rat Islands)
+  // sits at positive longitudes (170–180), which the negative-
+  // longitude Americas box can never match. Pick up just that
+  // band as Americas before the Asia box claims it. North of
+  // lat 62 stays Chukotka (Asia).
+  { region: "americas", latMin: 45, latMax: 62, lonMin: 170, lonMax: 180 },
   { region: "asia", latMin: 0, latMax: 80, lonMin: 60, lonMax: 180 },
   { region: "oceania", latMin: -50, latMax: 0, lonMin: 110, lonMax: 180 },
   // 🌊 Open Pacific, including the island chains east of 180°.
   { region: "pacific", latMin: -60, latMax: 10, lonMin: -180, lonMax: -120 },
-  { region: "americas", latMin: -60, latMax: 75, lonMin: -170, lonMax: -30 },
+  // 🌎 The longitude floor reaches −180 (the date line) so the
+  // eastern Aleutians (Andreanof Islands, −171…−180) also count
+  // as Americas.
+  { region: "americas", latMin: -60, latMax: 75, lonMin: -180, lonMax: -30 },
   { region: "europe", latMin: 35, latMax: 72, lonMin: -25, lonMax: 60 },
   { region: "africa", latMin: -35, latMax: 35, lonMin: -20, lonMax: 55 },
 ];
