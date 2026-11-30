@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Fixed
+- README meta tables still said 1.1.1 after the v1.1.2 release; synced to 1.1.2 (the common spec requires the meta table to move in the same commit as a version bump) (stage 5 re-audit fix)
+
 ### Changed
 - DESIGN.md now references the formalized Aegis family common spec (master copy in the aegis-bot repository) and records this bot's deliberate divergences (English UI, quake-only coverage, no edit-in-place updates, null-magnitude rule) (Aegis family unification, stage 5; no code changes)
 
