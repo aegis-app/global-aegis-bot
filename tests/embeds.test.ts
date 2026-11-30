@@ -39,6 +39,13 @@ test("source display names", () => {
   assert.equal(sourceNames(["usgs"]), "USGS");
   assert.equal(sourceNames(["usgs", "emsc", "bmkg", "cwa", "p2p"]), "USGS, EMSC, BMKG, Taiwan CWA, JMA");
   assert.equal(sourceNames([]), "Unknown");
+  // 📌 The DMDSS route carries JMA telegrams and names the same agency
+  assert.equal(sourceNames(["dmdss"]), "JMA");
+  assert.equal(sourceNames(["usgs", "dmdss"]), "USGS, JMA");
+  // 📌 An unlisted source id is an internal route identifier and must
+  // never render raw; it falls back to a neutral label
+  assert.equal(sourceNames(["some-new-route"]), "Unknown source");
+  assert.equal(sourceNames(["emsc", "some-new-route"]), "EMSC, Unknown source");
 });
 
 test("alert embed carries title, fields, maps link and footer", () => {
