@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Fixed
+- Region classification: the Aleutian chain now classifies as Americas on both sides of the date line — a new Americas band (lat 45–62, lon 170–180) ahead of the Asia box covers the chain's western end at positive longitudes, and the Americas box now reaches lon −180. The Rat Islands (51.6, 177.0) previously fell into Asia (other) because the Americas box (lon −170…−30) could never match them. The box table is back in exact sync with aegis-bot, which received the same fix first (2026-11-30)
+
 ## v1.1.0 (2026-11-29)
 
 ### Added
