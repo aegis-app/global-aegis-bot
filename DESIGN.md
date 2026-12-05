@@ -3,7 +3,7 @@
 ## Purpose
 
 Global Aegis is a Discord bot that delivers **worldwide earthquake
-alerts in English**, using the A.A.S (Aegis Alert System) hub as its
+alerts in English**, using the A.A.S (Aegis Alert Service) hub as its
 only data source. It is a separate sibling of A.E.G.I.S (the
 Japan-focused bot), created by the owner's decision on 2026-11-29.
 
@@ -143,7 +143,7 @@ bot conforms, changing behaviour where the audit called for it:
   `/latest` reply publicly; `/status` shows uptime and this
   channel's own subscription state.
 - Embeds: alert footers name the actual source agencies
-  (e.g. `Data: USGS, EMSC via A.A.S (Aegis Alert System)`);
+  (e.g. `Data: USGS, EMSC via A.A.S (Aegis Alert Service)`);
   non-alert embeds keep the plain brand footer.
 - Operations: graceful shutdown on SIGINT/SIGTERM (stop
   intake, destroy the Discord client, exit 0); SECURITY.md
@@ -179,7 +179,7 @@ Process declaration for §11: `ecosystem.config.cjs` — name
 `max_memory_restart: 300M` (from the measured footprint).
 
 ### 0. Scope
-- [x] Applies to bots that receive events from A.A.S (Aegis Alert System) and notify Discord
+- [x] Applies to bots that receive events from A.A.S (Aegis Alert Service) and notify Discord
 - [x] Product differences (event kinds, primary filter metric, display language, maps) are not violations, but each bot's DESIGN.md states them
 
 ### 1. Runtime

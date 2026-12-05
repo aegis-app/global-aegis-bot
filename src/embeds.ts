@@ -12,13 +12,13 @@ import type { Subscription } from "./store.js";
 import { quakeOriginMs, type QuakeEvent } from "./types.js";
 
 // 📌 Footer for non-alert embeds (status, latest, help).
-export const FOOTER_TEXT = "Global Aegis | Data via A.A.S (Aegis Alert System)";
+export const FOOTER_TEXT = "Global Aegis | Data via A.A.S (Aegis Alert Service)";
 
 // 📌 Alert footer (Aegis Bot common spec): name the actual
 // source agencies that contributed to this event, plus the
 // A.A.S route the data took — not just the brand.
 export function alertFooterText(event: QuakeEvent): string {
-  return `Global Aegis | Data: ${sourceNames(event.sources)} via A.A.S (Aegis Alert System)`;
+  return `Global Aegis | Data: ${sourceNames(event.sources)} via A.A.S (Aegis Alert Service)`;
 }
 
 // 🎨 Alert colour by magnitude band.
@@ -123,7 +123,7 @@ export function buildHelpEmbed(): EmbedBuilder {
   return new EmbedBuilder()
     .setTitle("Global Aegis — Help")
     .setDescription(
-      "Global Aegis posts worldwide earthquake alerts from A.A.S (Aegis Alert System) into subscribed channels. " +
+      "Global Aegis posts worldwide earthquake alerts from A.A.S (Aegis Alert Service) into subscribed channels. " +
         "Alerts cover foreign (non-Japan) earthquakes only; Japan alerts are handled by the sister bot A.E.G.I.S.",
     )
     .addFields(

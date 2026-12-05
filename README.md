@@ -12,7 +12,7 @@ It is the global sibling of **A.E.G.I.S**, which covers Japan: Global
 Aegis handles everything *outside* Japan, so the two bots never
 duplicate each other's alerts.
 
-Data comes exclusively from **A.A.S (Aegis Alert System)**, the
+Data comes exclusively from **A.A.S (Aegis Alert Service)**, the
 family's disaster-information hub. Global Aegis subscribes to the
 hub's event stream and posts an alert embed to every subscribed
 channel whose filters match the earthquake.

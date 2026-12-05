@@ -61,7 +61,7 @@ test("alert embed carries title, fields, maps link and footer", () => {
   const data = buildAlertEmbed(event).data;
   assert.equal(data.title, "M6.2 Earthquake — Off the east coast of Taiwan");
   assert.equal(data.color, 0xf1c40f);
-  assert.equal(data.footer?.text, "Global Aegis | Data: Taiwan CWA, USGS via A.A.S (Aegis Alert System)");
+  assert.equal(data.footer?.text, "Global Aegis | Data: Taiwan CWA, USGS via A.A.S (Aegis Alert Service)");
   const fields = Object.fromEntries((data.fields ?? []).map((f) => [f.name, f.value]));
   assert.match(fields["Origin Time"], /2026-11-29 00:00:00 UTC/); // 09:00 JST = 00:00 UTC
   assert.match(fields["Origin Time"], /<t:\d+:R>/);
@@ -84,15 +84,15 @@ test("tsunami text adds a Tsunami field; unknown depth renders as Unknown", () =
 test("alert footer names the actual source agencies", () => {
   assert.equal(
     alertFooterText(makeQuake({ sources: ["usgs", "emsc"] })),
-    "Global Aegis | Data: USGS, EMSC via A.A.S (Aegis Alert System)",
+    "Global Aegis | Data: USGS, EMSC via A.A.S (Aegis Alert Service)",
   );
-  assert.equal(alertFooterText(makeQuake({ sources: [] })), "Global Aegis | Data: Unknown via A.A.S (Aegis Alert System)");
+  assert.equal(alertFooterText(makeQuake({ sources: [] })), "Global Aegis | Data: Unknown via A.A.S (Aegis Alert Service)");
 });
 
 test("help embed lists the commands and keeps the plain brand footer", () => {
   const data = buildHelpEmbed().data;
   assert.equal(data.title, "Global Aegis — Help");
-  assert.equal(data.footer?.text, "Global Aegis | Data via A.A.S (Aegis Alert System)");
+  assert.equal(data.footer?.text, "Global Aegis | Data via A.A.S (Aegis Alert Service)");
   const names = (data.fields ?? []).map((f) => f.name);
   assert.deepEqual(names, [
     "/subscribe [min_magnitude] [region]",
@@ -142,7 +142,7 @@ test("latest embed lists quakes newest-first as given, with region and relative 
   const data = buildLatestEmbed([makeQuake({ hypocenter: "Near Taiwan", magnitude: 5.8, lat: 23.5, lon: 120.8 })]).data;
   assert.equal(data.title, "Latest worldwide earthquakes");
   assert.match(data.description ?? "", /\*\*M5\.8\*\* — Near Taiwan \(Taiwan, <t:\d+:R>\)/);
-  assert.equal(data.footer?.text, "Global Aegis | Data via A.A.S (Aegis Alert System)");
+  assert.equal(data.footer?.text, "Global Aegis | Data via A.A.S (Aegis Alert Service)");
 });
 
 test("null magnitude title has no M-number prefix", () => {

@@ -1,7 +1,7 @@
 {
   "name": "global-aegis-bot",
   "version": "1.1.2",
-  "description": "Global Aegis — a Discord bot delivering worldwide earthquake alerts from A.A.S (Aegis Alert System)",
+  "description": "Global Aegis — a Discord bot delivering worldwide earthquake alerts from A.A.S (Aegis Alert Service)",
   "private": true,
   "type": "module",
   "main": "dist/src/index.js",
