@@ -2,7 +2,7 @@
 
 | Item | Value |
 | --- | --- |
-| Version | 1.1.2 |
+| Version | 1.1.3 |
 | Status | Live (in production) |
 | Runs on | mabu server |
 | Implementation | TypeScript + discord.js v14 / Node.js |
