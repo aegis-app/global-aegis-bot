@@ -1,5 +1,12 @@
 # Global Aegis
 
+> **Archived on 2026-12-05.** This repository has been archived.
+> Development and operation have been consolidated into the English
+> profile **A.G.A.S** in
+> [aegis-app/aegis-bot](https://github.com/aegis-app/aegis-bot), where
+> the service is developed and provided from now on. The final version
+> is **v1.1.3**.
+
 | Item | Value |
 | --- | --- |
 | Version | 1.1.3 |
